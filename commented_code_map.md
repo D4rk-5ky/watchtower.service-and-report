@@ -55,9 +55,9 @@ The entry-point guard handles the private worker switch in its own process and e
 | `compose.example.yaml` | Dedicated one-shot Watchtower stack with info/JSON logging and optional native email. |
 | `configs/config-sendmail-none.example.ini` | All 48 options with sendmail selected, no local action, safe preview default. |
 | `configs/config-smtp.example.ini` | All 48 options with SMTP selected, no local action, safe preview default. |
-| `configs/config-backup-server-watchtower.example.ini` | All 48 options with backup-server host/topic, real MQTT, disabled email and no local action. |
+| `configs/config-backup-server-watchtower.example.ini` (absent) | Earlier documentation referenced this dedicated config, but it was never tracked. See README before preparing a private deployment config. |
 | `HomeAssistant/home-assistant-automation.yaml` | Original supplied reference retained byte-for-byte; not the new chain. |
-| `HomeAssistant/syncerate-all-servers.yaml` | Original supplied generic consumer retained byte-for-byte. |
+| `HomeAssistant/syncerate-all-servers.yaml` (absent) | Deleted before privacy maintenance; a pre-existing layout test still requires it. |
 | `HomeAssistant/watchtower-manual-update.yaml` | Alternative shared-topic manual flow with readiness, timeout and final non-preview success gate. |
 | `HomeAssistant/backup-server-daily-with-watchtower.yaml` | Requested chain extension: CleanUpIn → Watchtower → shutdown; rejects previews and mismatched/incomplete Watchtower reports. |
 | `README.md` | Current usage, install instructions, all CLI flags and all 48 config options. |
@@ -202,3 +202,7 @@ Every method below runs offline. Transport/power methods use mocks except the ex
 | `AutomationTests.test_shutdown_only_after_success` | Verify shutdown only after success to protect the behavior named in this regression. |
 | `AutomationTests.test_json_wait_matching_and_redacted_examples` | Verify json wait matching and redacted examples to protect the behavior named in this regression. |
 | `AutomationTests.test_schedule_readiness_and_compose_logging` | Verify schedule readiness and compose logging to protect the behavior named in this regression. |
+
+## Privacy-maintenance files and test fixtures
+
+`PRIVACY_CLEANUP.md` records the historical sanitation, deployment mapping requirements and existing missing-file test failures. SMTP tests explicitly set an offline fixture password before mocking transport; deployable examples leave passwords empty and use the existing environment option. No runtime function was added or removed.

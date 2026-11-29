@@ -16,6 +16,14 @@ filesystems cannot also maintain a separate `versioning.md`).
   Exclude bytecode, caches, build output, and temporary files. Verify the archive
   against the supplied file inventory, accounting for authorized moves/removals.
 
+## Privacy maintenance — no new release
+
+- Retain historical versions and all commit/merge relationships while removing audited private identifiers and normalizing the owner's Git attribution to the verified public noreply identity.
+- Generalize device-specific examples, the daily-chain YAML filename and matching references/fixtures; keep all runtime safety checks and configuration options.
+- Clear SMTP example passwords, use the supported environment setting, and make offline tests provide their own fixture values.
+- Add privacy verification/deployment notes and the requested README disclaimers, correct stale current-file documentation, refresh the current manifest, and exclude generated caches/runtime data from future commits.
+- Record the two pre-existing missing-file test failures; no missing deployment file is invented and no unrelated behavior is changed.
+
 ## 0.0.17 — 2026-09-17
 
 - Keep strict `ConfigParser` duplicate detection instead of silently resolving conflicting INI values. Add `describe_config_parse_error()` so duplicate options/sections and malformed INI report the exact option/section and line number while deliberately not echoing configuration values that could contain credentials. Read configuration explicitly as UTF-8.
