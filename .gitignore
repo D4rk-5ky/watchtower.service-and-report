@@ -1,5 +1,13 @@
+# Keep private deployment configurations out of Git; retain shipped examples.
 config*
+!configs/
+!configs/*.example.ini
 
-! config-sendmail-none.example.ini 
-! config-smtp.example.ini
-
+# Generated caches, logs and per-run markers.
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.log
+watchtower-started-at
+watchtower-exit-code

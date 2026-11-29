@@ -31,9 +31,9 @@ The scheduled start, Monday restriction, entities, existing backup topics, and c
 
 Replace the existing automation instead of enabling both copies. Your **external MQTT listener** must map `start_watchtower` on `homeassistant/mqtt-listener/backup-server` to `systemctl start watchtower.service`. This project does not implement that listener or `shutdown_delay`. Keep unrelated power readiness messages on their own topic.
 
-Use `configs/config-backup-server-watchtower.example.ini` for this flow. It contains every available option, enables real MQTT reporting (`dry_run=false`), disables email, and uses `action=none`. Set its broker address and credentials before starting. Select this config filename in the service's `ExecStartPost` line.
+The dedicated `configs/config-backup-server-watchtower.example.ini` referred to by earlier documentation is absent from the tracked repository. It has not been recreated as part of privacy maintenance. Before using this chain, prepare a private config from a shipped complete example: match `server.hostname=backup-server` and `mqtt.topic=homeassistant/watchtower/backup-server/status`, retain `action=none` and non-retained reporting, and configure your own broker and credentials. Select that private file in `ExecStartPost`. Keep previews enabled until you have reviewed and tested your configuration.
 
-The original `HomeAssistant/home-assistant-automation.yaml` and `syncerate-all-servers.yaml` remain as supplied references. The generic `watchtower-manual-update.yaml` is an alternative shared-topic workflow; customize its host, entities, command topic, and shutdown script if using it. Its result topic is `homeassistant/watchtower/status`, matching the generic INI examples.
+The sanitized `HomeAssistant/home-assistant-automation.yaml` remains as a reference. The earlier `syncerate-all-servers.yaml` reference was deleted before this privacy maintenance. The generic `watchtower-manual-update.yaml` is an alternative shared-topic workflow; customize its host, entities, command topic, and shutdown script if using it. Its result topic is `homeassistant/watchtower/status`, matching the generic INI examples.
 
 ## Install and run
 
@@ -41,7 +41,7 @@ Copy the project to `/opt/mqtt-power-action`. Put the dedicated Compose example 
 
 Choose and edit one INI file. INI parsing is strict and UTF-8: every section and every option may appear only once. A duplicate such as two `publish_dry_run` entries is rejected instead of silently choosing one value; the error names the duplicate and line without echoing the configured value.
 
-In `systemd/watchtower.service`, set the actual `WorkingDirectory`, Compose path, Python path, and config path. `WorkingDirectory=` is a systemd directive on its own line; it is **not** part of the value passed to `--watchtower-compose`. The argument must be only the YAML path, for example `--watchtower-compose /opt/watchtower/docker-compose.yaml`, not `--watchtower-compose WorkingDirectory=/opt/watchtower/docker-compose.yaml`. For backup-server, replace `config-sendmail-none.example.ini` in `ExecStartPost` with `config-backup-server-watchtower.example.ini`. The root `watchtower.service` contains the same unit for compatibility; use the copy under `systemd/` as the installation source.
+In `systemd/watchtower.service`, set the actual `WorkingDirectory`, Compose path, Python path, and config path. `WorkingDirectory=` is a systemd directive on its own line; it is **not** part of the value passed to `--watchtower-compose`. The argument must be only the YAML path, for example `--watchtower-compose /opt/watchtower/docker-compose.yaml`, not `--watchtower-compose WorkingDirectory=/opt/watchtower/docker-compose.yaml`. For the backup-server chain, select your reviewed private config in `ExecStartPost`; the dedicated config named in older documentation is not shipped. The root `watchtower.service` contains the same unit for compatibility; use the copy under `systemd/` as the installation source.
 
 ```sh
 sudo install -m 644 systemd/watchtower.service /etc/systemd/system/watchtower.service
@@ -116,7 +116,7 @@ on_failure = true
 
 ## Configuration reference
 
-All three INI examples contain the same 48 options. The files are read as UTF-8 with strict duplicate detection: each section and option may occur only once. MQTT and mail are disabled if their whole section is omitted. An existing section without `enabled` remains enabled for compatibility. Settings for a disabled transport are ignored. Paho is loaded only inside the publishing worker.
+The two shipped INI examples each contain the same 48 options. The files are read as UTF-8 with strict duplicate detection: each section and option may occur only once. MQTT and mail are disabled if their whole section is omitted. An existing section without `enabled` remains enabled for compatibility. Settings for a disabled transport are ignored. Paho is loaded only inside the publishing worker.
 
 Templates support `{hostname}`, `{safe_hostname}`, `{action}`, and `{event}`. `safe_hostname` is normalized for IDs; `event` is `success` for `none`, `server_shutdown` for shutdown, or `server_reboot` for reboot. Use double literal braces in custom JSON templates. Prefer `message=auto` for safe escaping.
 
@@ -196,4 +196,28 @@ python3 -m unittest discover -s tests -v
 python3 -m py_compile mqtt_power_action_none.py tests/test_mqtt_reports.py tests/test_watchtower_flow.py tests/test_syncerate_compatibility.py
 ```
 
-Install PyYAML and Jinja2 in your test environment to run YAML/template checks; otherwise those checks are skipped. Tests mock Docker, MQTT, mail, and power. Compile checks only validate Python syntax. See `VERIFICATION.md` for the packaged verification results, `commented_code_map.md` for each function/command, and `MANIFEST.json` for file hashes and original-archive accounting.
+Install PyYAML and Jinja2 in your test environment to run YAML/template checks; otherwise those checks are skipped. Tests mock Docker, MQTT, mail, and power. Compile checks only validate Python syntax. See `VERIFICATION.md` for the original release verification record and `PRIVACY_CLEANUP.md` for current privacy-maintenance checks and known missing-file test failures, `commented_code_map.md` for each function/command, and `MANIFEST.json` for file hashes and original-archive accounting.
+
+
+## ⚠️ Disclaimer / Liability
+
+**Use this script at your own risk.**
+
+The author takes **no responsibility or liability** for any data loss, service disruption, misconfiguration, service outage, missed backups, credential exposure, or other damage that may occur from using this script.
+
+Before running it in production, you **must**:
+
+- Read the entire source code
+- Understand exactly what it does (and what it does *not* do)
+- Review and adapt it to your own environment
+- Test it carefully in a non‑production setup
+
+By using this script, **you accept full responsibility** for its effects.
+
+⚠️ AI-assisted / vibe-coded experimental software. Use at your own risk.
+
+## Disclaimer
+
+This project is AI-assisted / vibe-coded software created as a hobby project. It has not been professionally audited and may contain bugs, unsafe behavior, data-loss issues, security problems, or incorrect assumptions.
+
+You are responsible for reviewing the code, testing it in a safe environment, making backups, and understanding what it does before using it on real data. The author is not responsible for damage, data loss, broken systems, security issues, or other problems caused by using this software.
