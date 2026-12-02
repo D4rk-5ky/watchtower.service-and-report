@@ -469,7 +469,7 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn('pull watchtower', start_text)
         post = shlex.split(unit['ExecStartPost'][0])
         self.assertEqual(post[0], '/usr/bin/python3')
-        self.assertEqual(post[-8:], ['--watchtower-compose', '/opt/watchtower/docker-compose.yaml',
+        self.assertEqual(post[-8:], ['--watchtower-compose', 'docker-compose.yaml',
                                     '--watchtower-service', 'watchtower',
                                     '--watchtower-since-file', '/run/mqtt-power-action/watchtower-started-at',
                                     '--watchtower-exit-code-file', '/run/mqtt-power-action/watchtower-exit-code'])

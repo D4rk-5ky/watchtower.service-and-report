@@ -16,6 +16,13 @@ filesystems cannot also maintain a separate `versioning.md`).
   Exclude bytecode, caches, build output, and temporary files. Verify the archive
   against the supplied file inventory, accounting for authorized moves/removals.
 
+## 0.0.19 — 2026-12-02
+
+- Reject duplicate Watchtower JSON log keys before they can overwrite a failed counter. Bound JSON and LogFmt session counters to nonnegative signed 64-bit integers so oversized values produce a failure report.
+- Test that malformed summaries return a failure exit code and publish one consistent failure report. Match the service test to the shipped relative Compose path.
+- Check the shipped automation layout after the Syncerate example removal. Exercise both shipped INI templates with the documented private backup-server settings and verify the resulting MQTT report reaches the expected Home Assistant branch.
+- Update the examples, README, code map, verification and manifest. Preserve every 0.0.18 project path.
+
 ## 0.0.18 — 2026-12-02
 
 - Support containrrr and nickfedor completion messages and strict uppercase/lowercase counters in JSON and LogFmt.

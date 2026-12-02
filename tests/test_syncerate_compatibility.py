@@ -1,5 +1,6 @@
 """Offline consumer-contract, transport deadline, preview, and backup-server chain checks."""
 import contextlib
+from configparser import ConfigParser
 import io
 import json
 from pathlib import Path
@@ -251,15 +252,34 @@ class BackupServerTests(unittest.TestCase):
         self.assertEqual(self.commands('cleanupinsyncoidsnapshots_status', {'status': 'failure'}), [])
 
     def test_topic_and_config_agree(self):
-        """Ensure the supplied backup-server publisher and consumer use the same host/topic."""
-        import configparser
-        config = configparser.ConfigParser(interpolation=None)
-        config.read(ROOT / 'configs/config-backup-server-watchtower.example.ini')
+        """Use either shipped example to prepare a private config and test its MQTT report."""
+        fixture = base.ReportTests()
+        fixture.setUp()
+        app = fixture.app
         trigger = next(t for t in self.flow['triggers'] if t['id'] == 'watchtower_status')
-        self.assertEqual(trigger['options']['topic'], config['mqtt']['topic'])
-        self.assertEqual(config['power']['action'], 'none')
-        self.assertFalse(config.getboolean('power', 'dry_run'))
-        self.assertFalse(config.getboolean('mqtt', 'retain'))
+        session = json.dumps(dict(msg='Session done', level='info', Scanned=1, Updated=0, Failed=0))
+        for name in ('config-sendmail-none.example.ini', 'config-smtp.example.ini'):
+            with self.subTest(example=name), tempfile.TemporaryDirectory() as directory:
+                config = ConfigParser(interpolation=None)
+                with (ROOT / 'configs' / name).open(encoding='utf-8') as example:
+                    config.read_file(example)
+                config['server']['hostname'] = 'backup-server'
+                config['mqtt']['topic'] = 'homeassistant/watchtower/backup-server/status'
+                config['power']['dry_run'] = 'false'
+                private_path = Path(directory) / 'config.ini'
+                with private_path.open('w', encoding='utf-8') as config_file:
+                    config.write(config_file)
+                config = app.load_config(str(private_path))
+                self.assertEqual(config['power']['action'], 'none')
+                self.assertFalse(config.getboolean('mqtt', 'retain'))
+                config.watchtower_report = app.inspect_watchtower_output(session, 0, config)
+                with patch.object(app.subprocess, 'run', return_value=types.SimpleNamespace(returncode=0)) as worker:
+                    self.assertTrue(app.publish_mqtt(config)[0])
+                worker.assert_called_once()
+                request = json.loads(worker.call_args.kwargs['input'])
+                self.assertEqual(request['topic'], trigger['options']['topic'])
+                payload = json.loads(request['message'])
+                self.assertEqual(self.commands('watchtower_status', payload), ['shutdown_delay'])
         self.assertEqual(self.flow['mode'], 'queued')
         self.assertEqual(len(self.flow['triggers']), 6)
         self.assertEqual(self.flow['triggers'][0]['weekday'], ['mon'])

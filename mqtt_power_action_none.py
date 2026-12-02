@@ -24,7 +24,8 @@ import json
 import re
 import shlex
 
-__version__ = "0.0.18"
+__version__ = "0.0.19"
+MAX_WATCHTOWER_COUNTER = 2**63 - 1
 
 
 # Print a config-related error and exit with code 2.
@@ -692,14 +693,22 @@ def redact_watchtower_text(text, config):
                   r"\1[redacted]", text)
 
 
+def _unique_json_object(pairs):
+    """Reject duplicate keys before a later value can overwrite an earlier one."""
+    record = dict(pairs)
+    if len(record) != len(pairs):
+        raise ValueError("Duplicate key in Watchtower JSON log")
+    return record
+
+
 def parse_watchtower_log_record(line):
     """Accept both Watchtower dialects in JSON or LogFmt; keep counters strict."""
     logfmt = False
     try:
-        record = json.loads(line)
+        record = json.loads(line, object_pairs_hook=_unique_json_object)
         if not isinstance(record, dict):
             return None
-    except ValueError:
+    except json.JSONDecodeError:
         logfmt = True
         try:
             pairs = [token.split("=", 1) for token in shlex.split(line) if "=" in token]
@@ -708,6 +717,9 @@ def parse_watchtower_log_record(line):
                 return None
         except ValueError:
             return None
+    except ValueError:
+        # Duplicate keys and oversized JSON integers invalidate the record.
+        return None
     if "msg" not in record or "level" not in record:
         return None
     # Normalize only known counter aliases. Ambiguous dual spellings fail closed.
@@ -717,9 +729,11 @@ def parse_watchtower_log_record(line):
             if key in record:
                 return None
             record[key] = record.pop(lower)
-        if logfmt and key in record and re.fullmatch(r"[0-9]+", record[key]):
+        # Limit the text before converting it. Larger values cannot fit in a signed 64-bit counter.
+        if logfmt and key in record and re.fullmatch(r"[0-9]{1,19}", record[key]):
             record[key] = int(record[key])
     return record
+
 
 def inspect_watchtower_output(output, returncode, config):
     """Fail closed unless exactly one complete session and zero failures are verified."""
@@ -752,7 +766,7 @@ def inspect_watchtower_output(output, returncode, config):
         errors.append("Expected exactly one completed Watchtower session record")
     else:
         session = sessions[0]
-        valid = all(type(session.get(key)) is int and session[key] >= 0
+        valid = all(type(session.get(key)) is int and 0 <= session[key] <= MAX_WATCHTOWER_COUNTER
                     for key in ("Scanned", "Updated", "Failed"))
         if not valid:
             errors.append("Invalid Watchtower session counters")

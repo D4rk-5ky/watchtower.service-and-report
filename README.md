@@ -31,7 +31,7 @@ The scheduled start, Monday restriction, entities, existing backup topics, and c
 
 Replace the existing automation instead of enabling both copies. Your **external MQTT listener** must map `start_watchtower` on `homeassistant/mqtt-listener/backup-server` to `systemctl start watchtower.service`. This project does not implement that listener or `shutdown_delay`. Keep unrelated power readiness messages on their own topic.
 
-The dedicated `configs/config-backup-server-watchtower.example.ini` referred to by earlier documentation is absent from the tracked repository. It has not been recreated as part of privacy maintenance. Before using this chain, prepare a private config from a shipped complete example: match `server.hostname=backup-server` and `mqtt.topic=homeassistant/watchtower/backup-server/status`, retain `action=none` and non-retained reporting, and configure your own broker and credentials. Select that private file in `ExecStartPost`. Keep previews enabled until you have reviewed and tested your configuration.
+Copy either shipped INI example to a private config for this chain. Set `server.hostname=backup-server` and `mqtt.topic=homeassistant/watchtower/backup-server/status`. Keep `power.action=none`, `mqtt.enabled=true`, `mqtt.message=auto`, and `mqtt.retain=false`. Set your broker and credentials, then select the private file in `ExecStartPost`. Test with `power.dry_run=true` before setting `power.dry_run=false` for production reports.
 
 The sanitized `HomeAssistant/home-assistant-automation.yaml` remains as a reference. The earlier `syncerate-all-servers.yaml` reference was deleted before this privacy maintenance. The generic `watchtower-manual-update.yaml` is an alternative shared-topic workflow; customize its host, entities, command topic, and shutdown script if using it. Its result topic is `homeassistant/watchtower/status`, matching the generic INI examples.
 
@@ -41,7 +41,7 @@ Copy the project to `/opt/mqtt-power-action`. Put the dedicated Compose example 
 
 Choose and edit one INI file. INI parsing is strict and UTF-8: every section and every option may appear only once. A duplicate such as two `publish_dry_run` entries is rejected instead of silently choosing one value; the error names the duplicate and line without echoing the configured value.
 
-In `systemd/watchtower.service`, set the actual `WorkingDirectory`, Compose path, Python path, and config path. `WorkingDirectory=` is a systemd directive on its own line; it is **not** part of the value passed to `--watchtower-compose`. The shipped unit uses `--watchtower-compose docker-compose.yaml`, resolved against `WorkingDirectory`, avoiding duplicated absolute paths. The argument must be only the YAML path, for example `--watchtower-compose /opt/watchtower/docker-compose.yaml`, not `--watchtower-compose WorkingDirectory=/opt/watchtower/docker-compose.yaml`. For the backup-server chain, select your reviewed private config in `ExecStartPost`; the dedicated config named in older documentation is not shipped. The root `watchtower.service` contains the same unit for compatibility; use the copy under `systemd/` as the installation source.
+In `systemd/watchtower.service`, set the actual `WorkingDirectory`, Compose path, Python path, and config path. Set `WorkingDirectory=` on its own line and pass the YAML filename or absolute path to `--watchtower-compose`. The shipped unit uses `--watchtower-compose docker-compose.yaml`, resolved against `WorkingDirectory`. Install from `systemd/watchtower.service`. The root `watchtower.service` is an identical compatibility copy.
 
 ```sh
 sudo install -m 644 systemd/watchtower.service /etc/systemd/system/watchtower.service
@@ -56,7 +56,7 @@ sudo journalctl -u watchtower.service -n 100 --no-pager
 
 The service resets runtime markers, records its start time, pulls Watchtower once, runs Compose with `--pull never`, and captures that invocation's exit code. Its post-start reporter reads the captured code and logs with `--since` using the start marker. A failed image pull permits trying the existing local image; the final run result controls reporting.
 
-Keep `WATCHTOWER_RUN_ONCE: "true"` and info-level logs enabled. JSON logging is recommended; LogFmt/Auto output is also accepted. Verified success requires exit code zero, exactly one `Session done` (containrrr) or `Update session completed` (nickfedor) record, nonnegative integer counters, consistent counts, zero failed updates, and no error/fatal/panic or `Unable to update container` records. Missing, malformed, duplicate, or unverifiable data means failure. A warning can accompany success.
+Keep `WATCHTOWER_RUN_ONCE: "true"` and info-level logs enabled. JSON logging is recommended. LogFmt/Auto output is also accepted. Verified success requires exit code zero, exactly one `Session done` (containrrr) or `Update session completed` (nickfedor) record, consistent nonnegative integer counters in the signed 64-bit range, zero failed updates, and no error/fatal/panic or `Unable to update container` records. Duplicate log keys, oversized counters, or other unverifiable data produce a failure report. A warning can accompany success.
 
 ## CLI
 
@@ -196,7 +196,7 @@ python3 -m unittest discover -s tests -v
 python3 -m py_compile mqtt_power_action_none.py tests/test_mqtt_reports.py tests/test_watchtower_flow.py tests/test_syncerate_compatibility.py
 ```
 
-Install PyYAML and Jinja2 in your test environment to run YAML/template checks; otherwise those checks are skipped. Tests mock Docker, MQTT, mail, and power. Compile checks only validate Python syntax. See `VERIFICATION.md` for the original release verification record and `PRIVACY_CLEANUP.md` for current privacy-maintenance checks and known missing-file test failures, `commented_code_map.md` for each function/command, and `MANIFEST.json` for file hashes and original-archive accounting.
+Install PyYAML and Jinja2 in your test environment to run the YAML and template checks. Tests mock Docker, MQTT, mail, and power. Compile checks validate Python syntax. See `VERIFICATION.md` for the current release checks, `commented_code_map.md` for each function and command, and `MANIFEST.json` for file hashes and release inventory.
 
 
 ## ⚠️ Disclaimer / Liability

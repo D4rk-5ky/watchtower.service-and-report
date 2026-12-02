@@ -32,8 +32,9 @@ Current implementation: one runtime Python file, reusing shared config, JSON, MQ
 | `send_mail` | Honor master and preview switches, then reuse one message builder and route to the chosen mail backend. |
 | `run_power_action` | No-op for none; print rather than execute in previews; otherwise call systemctl poweroff/reboot. |
 | `redact_watchtower_text` | Remove configured secrets and common credential forms before forwarding logs. |
-| `parse_watchtower_log_record` | Accept both Watchtower dialects in JSON/LogFmt; normalize known counter aliases and reject ambiguous spellings or invalid types. |
-| `inspect_watchtower_output` | Fail closed unless exactly one complete session and zero failures are verified. |
+| `_unique_json_object` | Reject duplicate keys during Watchtower JSON decoding so a later value cannot hide a failure counter. |
+| `parse_watchtower_log_record` | Accept both Watchtower dialects in JSON and LogFmt, normalize counter aliases, and bound LogFmt integer conversion before parsing. |
+| `inspect_watchtower_output` | Require one completed session, valid nonnegative signed 64-bit counters, and zero failures. |
 | `_read_runtime_text` | Read a small runtime marker without executing its contents. |
 | `parse_compose_exit_code` | Handle Compose object/array/JSON-lines output; require one stopped service. |
 | `report_watchtower` | Reject a mistaken `WorkingDirectory=` prefix, inspect only the finished run, retain redacted Docker errors, and publish one non-retained report with consistent event/status. |
@@ -53,11 +54,9 @@ The entry-point guard handles the private worker switch in its own process and e
 | `watchtower.service` | Preserved root unit path; synchronized with the systemd copy. |
 | `systemd/watchtower.service` | Canonical installation source for pull → run → inspect/report → teardown even after startup/reporting failure. |
 | `compose.example.yaml` | Dedicated one-shot Watchtower stack with info/JSON logging and optional native email. |
-| `configs/config-sendmail-none.example.ini` | All 48 options with sendmail selected, no local action, safe preview default. |
-| `configs/config-smtp.example.ini` | All 48 options with SMTP selected, no local action, safe preview default. |
-| `configs/config-backup-server-watchtower.example.ini` (absent) | Earlier documentation referenced this dedicated config, but it was never tracked. See README before preparing a private deployment config. |
+| `configs/config-sendmail-none.example.ini` | All 48 options with sendmail selected, preview defaults, and private backup-server settings documented. |
+| `configs/config-smtp.example.ini` | All 48 options with SMTP selected, preview defaults, and private backup-server settings documented. |
 | `HomeAssistant/home-assistant-automation.yaml` | Original supplied reference retained byte-for-byte; not the new chain. |
-| `HomeAssistant/syncerate-all-servers.yaml` (absent) | Deleted before privacy maintenance; a pre-existing layout test still requires it. |
 | `HomeAssistant/watchtower-manual-update.yaml` | Alternative shared-topic manual flow with readiness, timeout and final non-preview success gate. |
 | `HomeAssistant/backup-server-daily-with-watchtower.yaml` | Requested chain extension: CleanUpIn → Watchtower → shutdown; rejects previews and mismatched/incomplete Watchtower reports. |
 | `README.md` | Current usage, install instructions, all CLI flags and all 48 config options. |
@@ -65,7 +64,7 @@ The entry-point guard handles the private worker switch in its own process and e
 | `VERSIONING.md` | Canonical cumulative history; case-insensitive systems cannot also store a distinct versioning.md. |
 | `commented_code_map.md` | This complete function/command map. |
 | `VERIFICATION.md` | Actual release checks and environment limitations. |
-| `MANIFEST.json` | Original-ZIP comparison, final per-file SHA-256 and explicit null self-hash. |
+| `MANIFEST.json` | Comparison with the previous release, per-file SHA-256 and explicit null self-hash. |
 
 ## Operational commands and flags
 
@@ -149,7 +148,7 @@ Every method below runs offline. Transport/power methods use mocks except the ex
 | `ReportTests.service_settings` | Read shipped unit directives/variables for static wiring checks, not systemd emulation. |
 | `ReportTests.service_arguments` | Expand the unit's braced variables as single arguments to inspect file references. |
 | `ReportTests.test_service_report_paths_and_config_selection` | ExecStartPost resolves the shipped reporter and either config independently of cwd. |
-| `ReportTests.test_service_systemd_owned_lifecycle` | The unit keeps pull/up/report phases in ExecStartPre/ExecStart/ExecStartPost. |
+| `ReportTests.test_service_systemd_owned_lifecycle` | Verify pull, run, report and teardown wiring, including the relative Compose path. |
 | `ReportTests.test_service_report_invocation_for_both_backends` | Run the post-start reporter with fake completed Compose status/logs for both mail configs. |
 | `ReportTests.test_cli_parser` | Verify both config flags plus help/error exits with Paho import stubbed. |
 ### `tests/test_syncerate_compatibility.py`
@@ -175,10 +174,8 @@ Every method below runs offline. Transport/power methods use mocks except the ex
 | `BackupServerTests.condition` | Evaluate the trigger/template subset used by result routing. |
 | `BackupServerTests.commands` | Walk result guards/choose branches and collect emitted MQTT command payloads. |
 | `BackupServerTests.test_cleanup_starts_watchtower_and_only_watchtower_success_shuts_down` | Protect the exact chain requested by the user, including failure/preview guards. |
-| `BackupServerTests.test_topic_and_config_agree` | Ensure the supplied backup-server publisher and consumer use the same host/topic. |
+| `BackupServerTests.test_topic_and_config_agree` | Build a private backup-server config from each example and check the report topic and Home Assistant shutdown branch. |
 ### `tests/test_watchtower_flow.py`
-
-New regressions: `test_nickfedor_session_and_strict_counters` checks both wire formats and malformed/duplicate sessions; `test_docker_stderr_redacted_and_failure_event` checks current-run filtering, redacted Docker errors and consistent failure fields.
 
 | Function/method | Check or helper purpose |
 | --- | --- |
@@ -196,7 +193,8 @@ New regressions: `test_nickfedor_session_and_strict_counters` checks both wire f
 | `WatchtowerReportTests.test_current_run_markers_scope_logs_and_override_stale_container_state` | Systemd mode uses the captured current exit code and --since marker, never stale ps state. |
 | `WatchtowerReportTests.test_missing_current_run_marker_fails_closed_without_replaying_history` | A missing requested timestamp must not fall back to unbounded historical container logs. |
 | `WatchtowerReportTests.test_preflight_and_cli` | Verify preflight and cli to protect the behavior named in this regression. |
-| `WatchtowerReportTests.test_release_layout_preserves_all_original_files` | Preserve every supplied project file, including service and automation references. |
+| `WatchtowerReportTests.test_ambiguous_or_oversized_counters_publish_failure` | Verify a duplicate key or oversized counter produces one failure publication and a failure exit code. |
+| `WatchtowerReportTests.test_release_layout_keeps_supported_files` | Verify both service copies and the supported automations while enforcing the Syncerate example removal. |
 | `AutomationTests.setUp` | Prepare/evaluate setUp for isolated regression assertions. |
 | `AutomationTests.render_bool` | Prepare/evaluate render bool for isolated regression assertions. |
 | `AutomationTests.condition` | Prepare/evaluate condition for isolated regression assertions. |
@@ -207,4 +205,4 @@ New regressions: `test_nickfedor_session_and_strict_counters` checks both wire f
 
 ## Privacy-maintenance files and test fixtures
 
-`PRIVACY_CLEANUP.md` records the historical sanitation, deployment mapping requirements and existing missing-file test failures. SMTP tests explicitly set an offline fixture password before mocking transport; deployable examples leave passwords empty and use the existing environment option. No runtime function was added or removed.
+`PRIVACY_CLEANUP.md` records the historical sanitation, deployment mappings, and test results at the time. SMTP tests supply a fixture password before mocking transport. The example configs use a password environment variable.

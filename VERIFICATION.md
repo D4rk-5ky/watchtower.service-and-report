@@ -1,5 +1,9 @@
-# Verification — 0.0.18
+# Verification — 0.0.19
 
-Changes prepared from the existing Next branch at 0.0.17. Added offline regressions for nickfedor LogFmt and JSON, invalid counters, duplicate sessions, Docker stderr redaction, event/status agreement and ExecStopPost wiring. Existing marker checks remain in place.
+- The full 67-test suite passed on Python 3.12 and 3.13 with PyYAML and Jinja2 installed.
+- The new regression verifies that duplicate JSON keys and oversized JSON and LogFmt counters return 1 and publish one matching failure report even when Compose exits 0. It also passes with Python's integer-string digit limit disabled.
+- Both complete INI examples parse in strict mode and pass their CLI dry runs. The Home Assistant checks use each template to build a temporary private backup-server config and verify its MQTT topic and result routing.
+- The CLI help and version checks, Python compilation, YAML parsing, and systemd unit parsing with a stub Docker dependency passed. Both unit copies match.
+- The clean release ZIP matches the manifest and preserves all 21 source paths from 0.0.18.
 
-Automated execution is not available through the GitHub connector in this session. Run `python3 -m unittest discover -s tests -v`, `python3 -m py_compile mqtt_power_action_none.py tests/*.py`, and `systemd-analyze verify /etc/systemd/system/watchtower.service` on the target host after editing deployment paths. The existing privacy-maintenance missing-file test failures may remain. No live Docker, MQTT, email, systemd or Home Assistant operations were performed.
+Live Docker, MQTT, email, systemd, and Home Assistant operations remain unverified. Run `systemd-analyze verify /etc/systemd/system/watchtower.service` on the deployment host after setting the installation paths.
