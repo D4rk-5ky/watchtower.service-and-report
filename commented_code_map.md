@@ -1,4 +1,4 @@
-# Commented code and command map — 0.0.17
+# Commented code and command map — 0.0.18
 
 Current implementation: one runtime Python file, reusing shared config, JSON, MQTT, mail and power helpers. The supplied Syncerate project is a contract reference, not a runtime dependency.
 
@@ -32,11 +32,11 @@ Current implementation: one runtime Python file, reusing shared config, JSON, MQ
 | `send_mail` | Honor master and preview switches, then reuse one message builder and route to the chosen mail backend. |
 | `run_power_action` | No-op for none; print rather than execute in previews; otherwise call systemctl poweroff/reboot. |
 | `redact_watchtower_text` | Remove configured secrets and common credential forms before forwarding logs. |
-| `parse_watchtower_log_record` | Accept JSON and LogFmt logs; never coerce JSON booleans into counters. |
+| `parse_watchtower_log_record` | Accept both Watchtower dialects in JSON/LogFmt; normalize known counter aliases and reject ambiguous spellings or invalid types. |
 | `inspect_watchtower_output` | Fail closed unless exactly one complete session and zero failures are verified. |
 | `_read_runtime_text` | Read a small runtime marker without executing its contents. |
 | `parse_compose_exit_code` | Handle Compose object/array/JSON-lines output; require one stopped service. |
-| `report_watchtower` | Reject a mistaken `WorkingDirectory=` prefix, inspect only the finished run, then attempt one non-retained result report. |
+| `report_watchtower` | Reject a mistaken `WorkingDirectory=` prefix, inspect only the finished run, retain redacted Docker errors, and publish one non-retained report with consistent event/status. |
 | `parse_args` | Document config, version, Compose service and paired run-marker flags; reject invalid mode combinations early. |
 | `try_send_mail` | Mail failures must not prevent an MQTT failure report. |
 | `report_failure` | Build a forced JSON failure, attempt MQTT and optional failure email, and preserve the original error exit code. |
@@ -51,7 +51,7 @@ The entry-point guard handles the private worker switch in its own process and e
 | `.gitignore` | Original repository ignore settings, preserved. |
 | `mqtt_power_action_none.py` | Runtime CLI/reporting application. |
 | `watchtower.service` | Preserved root unit path; synchronized with the systemd copy. |
-| `systemd/watchtower.service` | Canonical installation source for pull → run → inspect/report → normal teardown. |
+| `systemd/watchtower.service` | Canonical installation source for pull → run → inspect/report → teardown even after startup/reporting failure. |
 | `compose.example.yaml` | Dedicated one-shot Watchtower stack with info/JSON logging and optional native email. |
 | `configs/config-sendmail-none.example.ini` | All 48 options with sendmail selected, no local action, safe preview default. |
 | `configs/config-smtp.example.ini` | All 48 options with SMTP selected, no local action, safe preview default. |
@@ -90,7 +90,7 @@ The entry-point guard handles the private worker switch in its own process and e
 | `ExecStartPre: docker compose … pull watchtower` | Pull once. Leading - lets the existing local image be tried if pull fails. |
 | `ExecStart: docker compose … up --pull never --abort-on-container-exit --exit-code-from watchtower watchtower` | Run/wait for the one-shot job without pulling twice. Shell captures its actual exit status into the marker and exits 0 so post-reporting runs. |
 | `ExecStartPost: python3 … --watchtower-compose … --watchtower-since-file … --watchtower-exit-code-file …` | Verify the captured invocation and notify through enabled channels; return the final unit gate. |
-| `ExecStop: docker compose … down` | Tear down the dedicated stack on normal stop. Startup/post-start failures can skip this hook. |
+| `ExecStopPost: docker compose … down` | Tear down the dedicated stack on normal stop. Startup/post-start failures can skip this hook. |
 | `TimeoutStartSec=0; TimeoutStopSec=120` | Allow long updates and bound normal stop to 120 seconds. |
 | `WantedBy=multi-user.target` | Defines the installation target if the user chooses to enable boot startup; instructions only start on demand. |
 | `sudo install -m 644 systemd/watchtower.service /etc/systemd/system/watchtower.service` | Install the edited unit with standard readable permissions. |
@@ -177,6 +177,8 @@ Every method below runs offline. Transport/power methods use mocks except the ex
 | `BackupServerTests.test_cleanup_starts_watchtower_and_only_watchtower_success_shuts_down` | Protect the exact chain requested by the user, including failure/preview guards. |
 | `BackupServerTests.test_topic_and_config_agree` | Ensure the supplied backup-server publisher and consumer use the same host/topic. |
 ### `tests/test_watchtower_flow.py`
+
+New regressions: `test_nickfedor_session_and_strict_counters` checks both wire formats and malformed/duplicate sessions; `test_docker_stderr_redacted_and_failure_event` checks current-run filtering, redacted Docker errors and consistent failure fields.
 
 | Function/method | Check or helper purpose |
 | --- | --- |
