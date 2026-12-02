@@ -41,7 +41,7 @@ Copy the project to `/opt/mqtt-power-action`. Put the dedicated Compose example 
 
 Choose and edit one INI file. INI parsing is strict and UTF-8: every section and every option may appear only once. A duplicate such as two `publish_dry_run` entries is rejected instead of silently choosing one value; the error names the duplicate and line without echoing the configured value.
 
-In `systemd/watchtower.service`, set the actual `WorkingDirectory`, Compose path, Python path, and config path. `WorkingDirectory=` is a systemd directive on its own line; it is **not** part of the value passed to `--watchtower-compose`. The argument must be only the YAML path, for example `--watchtower-compose /opt/watchtower/docker-compose.yaml`, not `--watchtower-compose WorkingDirectory=/opt/watchtower/docker-compose.yaml`. For the backup-server chain, select your reviewed private config in `ExecStartPost`; the dedicated config named in older documentation is not shipped. The root `watchtower.service` contains the same unit for compatibility; use the copy under `systemd/` as the installation source.
+In `systemd/watchtower.service`, set the actual `WorkingDirectory`, Compose path, Python path, and config path. `WorkingDirectory=` is a systemd directive on its own line; it is **not** part of the value passed to `--watchtower-compose`. The shipped unit uses `--watchtower-compose docker-compose.yaml`, resolved against `WorkingDirectory`, avoiding duplicated absolute paths. The argument must be only the YAML path, for example `--watchtower-compose /opt/watchtower/docker-compose.yaml`, not `--watchtower-compose WorkingDirectory=/opt/watchtower/docker-compose.yaml`. For the backup-server chain, select your reviewed private config in `ExecStartPost`; the dedicated config named in older documentation is not shipped. The root `watchtower.service` contains the same unit for compatibility; use the copy under `systemd/` as the installation source.
 
 ```sh
 sudo install -m 644 systemd/watchtower.service /etc/systemd/system/watchtower.service
@@ -52,11 +52,11 @@ sudo systemctl status watchtower.service
 sudo journalctl -u watchtower.service -n 100 --no-pager
 ```
 
-`install` copies the configured unit; `daemon-reload` loads it; `systemd-analyze verify` checks unit wiring; `start` runs one update; `status` and `journalctl` show the result and diagnostics. A successful oneshot returns inactive (`RemainAfterExit=no`), allowing another `start`. `sudo systemctl stop watchtower.service` requests a stop. The configured `ExecStop` runs `docker compose down` for this dedicated project during normal teardown. systemd may skip `ExecStop` if startup/post-start fails; inspect Docker state after a failed unit. Do not place unrelated services in this dedicated Compose project.
+`install` copies the configured unit; `daemon-reload` loads it; `systemd-analyze verify` checks unit wiring; `start` runs one update; `status` and `journalctl` show the result and diagnostics. A successful oneshot returns inactive (`RemainAfterExit=no`), allowing another `start`. `sudo systemctl stop watchtower.service` requests a stop. The configured `ExecStopPost` runs `docker compose down` for this dedicated project after normal teardown and failed startup/post-start. Cleanup failure remains visible in systemd. Do not place unrelated services in this dedicated Compose project.
 
 The service resets runtime markers, records its start time, pulls Watchtower once, runs Compose with `--pull never`, and captures that invocation's exit code. Its post-start reporter reads the captured code and logs with `--since` using the start marker. A failed image pull permits trying the existing local image; the final run result controls reporting.
 
-Keep `WATCHTOWER_RUN_ONCE: "true"` and info-level logs enabled. JSON logging is recommended; LogFmt/Auto output is also accepted. Verified success requires exit code zero, exactly one `Session done` record, nonnegative integer counters, consistent counts, zero failed updates, and no error/fatal/panic or `Unable to update container` records. Missing, malformed, duplicate, or unverifiable data means failure. A warning can accompany success.
+Keep `WATCHTOWER_RUN_ONCE: "true"` and info-level logs enabled. JSON logging is recommended; LogFmt/Auto output is also accepted. Verified success requires exit code zero, exactly one `Session done` (containrrr) or `Update session completed` (nickfedor) record, nonnegative integer counters, consistent counts, zero failed updates, and no error/fatal/panic or `Unable to update container` records. Missing, malformed, duplicate, or unverifiable data means failure. A warning can accompany success.
 
 ## CLI
 
@@ -171,7 +171,7 @@ Templates support `{hostname}`, `{safe_hostname}`, `{action}`, and `{event}`. `s
 | `smtp.starttls` | Upgrade SMTP with TLS; default true. |
 | `smtp.timeout` | Positive finite socket timeout; default 20 seconds. |
 
-Watchtower derives status, success, exit code, warnings, errors, and output from inspection, regardless of configured ordinary outcome values. Mail includes the generated result. Known configured secrets and common credential patterns are redacted from forwarded Watchtower diagnostics; raw Docker logs stay on the host.
+Watchtower derives status, success, exit code, warnings, errors, and output from inspection, regardless of configured ordinary outcome values. Mail includes the generated result. Known configured secrets and common credential patterns are redacted from forwarded Watchtower diagnostics; Docker subprocess errors are included in bounded, redacted `stderr` diagnostics; raw Docker logs stay on the host.
 
 ## MQTT payload
 
@@ -181,7 +181,7 @@ The common keys match Syncerate's JSON status channel, with a Watchtower identit
 {"status":"success","success":true,"title":"backup-server - Watchtower","name":"backup-server - Watchtower","job":"watchtower","exit_code":0,"error":"","stderr":"","warning":false,"skipped_datasets":[],"host":"backup-server","dry_run":false,"phase":"completed","scanned":5,"updated":2,"failed":0}
 ```
 
-`skipped_datasets` is empty because this job updates containers, not datasets. Additional fields include a UTC `timestamp`, `version`, `event`, `action`, `command`, `comment`, `message`, `compose_exit_code`, `failed_containers`, and `details_truncated`. Failure payloads use `status=failure`, `success=false`, a nonzero result code, and error/output text. Diagnostics are bounded to 4,000 output characters and 20 failed-container entries.
+`skipped_datasets` is empty because this job updates containers, not datasets. Additional fields include a UTC `timestamp`, `version`, `event`, `action`, `command`, `comment`, `message`, `compose_exit_code`, `failed_containers`, and `details_truncated`. Watchtower payloads set `event` to the same value as `status`. Failure payloads use `status=failure`, `success=false`, a nonzero result code, and error/output text. Diagnostics are bounded to 4,000 output characters and 20 failed-container entries.
 
 There is one final MQTT publish attempt per Watchtower inspection. Both success and failure use the same topic, with retention disabled. MQTT delivery failure cannot change a failed job to success, and an unreachable broker cannot receive its own failure notification. The local exit status/journal still records delivery failure. The status describes the update, not whether later email was delivered. The workflow does not implement request IDs or duplicate-event suppression; do not replay completion messages into its production topic.
 
