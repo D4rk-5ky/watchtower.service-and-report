@@ -24,7 +24,7 @@ import json
 import re
 import shlex
 
-__version__ = "0.0.17"
+__version__ = "0.0.18"
 
 
 # Print a config-related error and exit with code 2.
@@ -693,23 +693,33 @@ def redact_watchtower_text(text, config):
 
 
 def parse_watchtower_log_record(line):
-    """Accept JSON and LogFmt logs; never coerce JSON booleans into counters."""
+    """Accept both Watchtower dialects in JSON or LogFmt; keep counters strict."""
+    logfmt = False
     try:
         record = json.loads(line)
-        return record if isinstance(record, dict) else None
+        if not isinstance(record, dict):
+            return None
     except ValueError:
-        pass
-    try:
-        record = dict(token.split("=", 1) for token in shlex.split(line) if "=" in token)
-    except ValueError:
-        return None
+        logfmt = True
+        try:
+            pairs = [token.split("=", 1) for token in shlex.split(line) if "=" in token]
+            record = dict(pairs)
+            if len(record) != len(pairs):
+                return None
+        except ValueError:
+            return None
     if "msg" not in record or "level" not in record:
         return None
+    # Normalize only known counter aliases. Ambiguous dual spellings fail closed.
     for key in ("Scanned", "Updated", "Failed"):
-        if key in record and re.fullmatch(r"[0-9]+", record[key]):
+        lower = key.lower()
+        if lower in record:
+            if key in record:
+                return None
+            record[key] = record.pop(lower)
+        if logfmt and key in record and re.fullmatch(r"[0-9]+", record[key]):
             record[key] = int(record[key])
     return record
-
 
 def inspect_watchtower_output(output, returncode, config):
     """Fail closed unless exactly one complete session and zero failures are verified."""
@@ -725,7 +735,7 @@ def inspect_watchtower_output(output, returncode, config):
             continue
         message = str(record.get("msg", ""))
         level = str(record.get("level", "")).lower()
-        if message == "Session done":
+        if message in ("Session done", "Update session completed"):
             sessions.append(record)
         if level in ("warning", "warn"):
             warning = True
@@ -739,7 +749,7 @@ def inspect_watchtower_output(output, returncode, config):
             diagnostics.append(message)
     counters = {"scanned": None, "updated": None, "failed": None}
     if len(sessions) != 1:
-        errors.append("Expected exactly one completed Watchtower Session done record")
+        errors.append("Expected exactly one completed Watchtower session record")
     else:
         session = sessions[0]
         valid = all(type(session.get(key)) is int and session[key] >= 0
@@ -763,7 +773,7 @@ def inspect_watchtower_output(output, returncode, config):
                                warning=warning, phase="completed")
     title = get_str(config, "report", "title", "auto")
     report.update(title=(f"{get_config_hostname(config)}: Watchtower" if title.lower() in ("", "auto")
-                         else render_template(title, config)), job="watchtower")
+                         else render_template(title, config)), job="watchtower", event=report["status"])
     diagnostic = redact_watchtower_text("\n".join(diagnostics), config)
     report.update(name=report["title"], phase="dry_run" if report["dry_run"] else "completed",
                   command="watchtower", compose_exit_code=returncode, **counters,
@@ -826,6 +836,7 @@ def report_watchtower(config, compose_file, service="watchtower", since_file=Non
             config_error("Watchtower reporting requires mqtt.message = auto and mqtt.retain = false")
     base = ["docker", "compose", "-f", os.path.abspath(compose_file)]
     output, code, problems, since = "", None, [], None
+    docker_diagnostics = []
     if since_file:
         since, problem = _read_runtime_text(since_file, "start timestamp")
         raw_code, code_problem = _read_runtime_text(exit_code_file, "Compose exit code")
@@ -846,20 +857,36 @@ def report_watchtower(config, compose_file, service="watchtower", since_file=Non
                 result = subprocess.run(base + ["ps", "--all", "--format", "json", service],
                                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
                 code = parse_compose_exit_code(result.stdout, service) if result.returncode == 0 else None
+                if result.returncode:
+                    problems.append(f"Could not inspect completed Watchtower container (exit {result.returncode})")
+                    docker_diagnostics.append(getattr(result, "stderr", "") or result.stdout)
             command = base + ["logs", "--no-color", "--no-log-prefix"]
             if since:
                 command += ["--since", since]
             result = subprocess.run(command + [service], capture_output=True, text=True,
                                     encoding="utf-8", errors="replace", timeout=30, check=False)
             output = result.stdout
+            stderr = getattr(result, "stderr", "") or ""
             if result.returncode:
-                problems.append("Could not read completed Watchtower logs")
-        except Exception:
+                problems.append(f"Could not read completed Watchtower logs (exit {result.returncode})")
+                docker_diagnostics.append(stderr or output)
+            elif stderr:
+                # Compose can forward container stderr separately. Both streams
+                # must be inspected; malformed or unexpected records fail closed.
+                output = "\n".join(part for part in (output, stderr) if part)
+        except (OSError, subprocess.SubprocessError) as exc:
             problems.append("Docker inspection failed or timed out")
+            detail = getattr(exc, "stderr", "") or str(exc)
+            docker_diagnostics.append(detail.decode(errors="replace") if isinstance(detail, bytes) else detail)
     report = inspect_watchtower_output(output, code, config)
     if problems:
-        report.update(status="failure", success=False, exit_code=code if code else 1,
-                      error="; ".join(problems), message="Watchtower result could not be verified.")
+        diagnostics = redact_watchtower_text("\n".join(str(part) for part in docker_diagnostics if part), config)
+        combined = "\n".join(part for part in (report["stderr"], diagnostics) if part)
+        report.update(status="failure", success=False, event="failure", exit_code=code if code else 1,
+                      error=redact_watchtower_text("; ".join(problems), config),
+                      stderr=combined[-4000:],
+                      details_truncated=report["details_truncated"] or len(combined) > 4000,
+                      message="Watchtower result could not be verified.")
     config.watchtower_report = report
     print(encode_mqtt_report(report))
     try:
