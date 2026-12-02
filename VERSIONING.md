@@ -16,6 +16,13 @@ filesystems cannot also maintain a separate `versioning.md`).
   Exclude bytecode, caches, build output, and temporary files. Verify the archive
   against the supplied file inventory, accounting for authorized moves/removals.
 
+## 0.0.18 — 2026-12-02
+
+- Support containrrr and nickfedor completion messages and strict uppercase/lowercase counters in JSON and LogFmt.
+- Include redacted Docker subprocess diagnostics and align Watchtower MQTT event with status, including inspection failures.
+- Use ExecStopPost for cleanup even after failed startup/reporting; use a relative Compose path in both unit copies to avoid mismatches.
+- Preserve current-run marker filtering and strict fail-closed verification. Add regression tests and update current documentation.
+
 ## Privacy maintenance — no new release
 
 - Retain historical versions and all commit/merge relationships while removing audited private identifiers and normalizing the owner's Git attribution to the verified public noreply identity.
