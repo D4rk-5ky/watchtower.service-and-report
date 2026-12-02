@@ -82,6 +82,41 @@ class WatchtowerReportTests(unittest.TestCase):
         self.assertEqual(report['failed'], 1)
         self.assertIn('1 failed container update', report['error'])
 
+    def test_nickfedor_session_and_strict_counters(self):
+        output = (
+            'time=2000-01-01T08:52:44+01:00 level=info msg="Watchtower 1.24.3 using Docker API v1.57"\n'
+            'time=2000-01-01T08:52:44+01:00 level=info msg="Using no notifications"\n'
+            'time=2000-01-01T08:52:44+01:00 level=info msg="Running a one time update"\n'
+            'time=2000-01-01T08:53:15+01:00 level=info msg="Update session completed" failed=0 notify=no scanned=2 skipped=0 updated=0'
+        )
+        result = self.app.inspect_watchtower_output(output, 0, self.cfg)
+        self.assertEqual((result['status'], result['event'], result['success'], result['exit_code']), ('success', 'success', True, 0))
+        self.assertEqual((result['scanned'], result['updated'], result['failed']), (2, 0, 0))
+        for bad in (output.replace('failed=0', 'failed=1'), output.replace('scanned=2', 'scanned=-1'),
+                    output + '\n' + output, output.replace('updated=0', 'updated=3')):
+            result = self.app.inspect_watchtower_output(bad, 0, self.cfg)
+            self.assertEqual((result['status'], result['event'], result['success'], result['exit_code']), ('failure', 'failure', False, 1))
+        record = dict(msg='Update session completed', level='info', scanned=2, updated=0, failed=0)
+        self.assertTrue(self.report([record])['success'])
+        for bad in (record | {'failed': False}, record | {'scanned': '2'}, record | {'Failed': 0}):
+            self.assertFalse(self.report([bad])['success'])
+
+    def test_docker_stderr_redacted_and_failure_event(self):
+        self.cfg.set('mqtt', 'password', 'private-secret')
+        logs = types.SimpleNamespace(returncode=1, stdout=json.dumps(self.session),
+                                     stderr='compose file missing password=private-secret')
+        with patch.object(self.app, '_read_runtime_text', side_effect=[('2000-01-01T08:52:27+01:00', None), ('0', None)]), \
+             patch.object(self.app.subprocess, 'run', return_value=logs) as docker, \
+             patch.object(self.app, 'publish_mqtt', return_value=(True, 'sent')), \
+             patch.object(self.app, 'send_mail', return_value=True), \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.app.report_watchtower(self.cfg, '/compose', 'watchtower', '/run/start', '/run/exit'), 1)
+        result = self.cfg.watchtower_report
+        self.assertEqual((result['status'], result['event'], result['success'], result['exit_code']), ('failure', 'failure', False, 1))
+        self.assertIn('compose file missing', result['stderr'])
+        self.assertNotIn('private-secret', json.dumps(result))
+        self.assertIn('--since', docker.call_args.args[0])
+
     def test_parse_compose_exit_code_shapes(self):
         one = json.dumps({'Service': 'watchtower', 'ExitCode': 0, 'State': 'exited'})
         self.assertEqual(self.app.parse_compose_exit_code(one, 'watchtower'), 0)
