@@ -16,6 +16,12 @@ filesystems cannot also maintain a separate `versioning.md`).
   Exclude bytecode, caches, build output, and temporary files. Verify the archive
   against the supplied file inventory, accounting for authorized moves/removals.
 
+## Branch integration — 2026-12-04 (no new release)
+
+- Merge `main` into `watchtower.service-and-report-Next` with both branch histories retained. Keep the 0.0.19 runtime, services, tests, examples and release baseline.
+- Preserve historical privacy and missing-file context alongside current setup instructions. Correct the code-map version and cleanup description, and distinguish historical verification/archive provenance from current release metadata.
+- Record merge validation and refresh current manifest hashes after the documentation edits. Version remains 0.0.19.
+
 ## 0.0.19 — 2026-12-02
 
 - Reject duplicate Watchtower JSON log keys before they can overwrite a failed counter. Bound JSON and LogFmt session counters to nonnegative signed 64-bit integers so oversized values produce a failure report.

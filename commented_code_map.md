@@ -1,4 +1,4 @@
-# Commented code and command map — 0.0.18
+# Commented code and command map — 0.0.19
 
 Current implementation: one runtime Python file, reusing shared config, JSON, MQTT, mail and power helpers. The supplied Syncerate project is a contract reference, not a runtime dependency.
 
@@ -49,14 +49,14 @@ The entry-point guard handles the private worker switch in its own process and e
 
 | File | Purpose |
 | --- | --- |
-| `.gitignore` | Original repository ignore settings, preserved. |
+| `.gitignore` | Exclude private configs, generated caches, logs and run markers while retaining shipped INI examples. |
 | `mqtt_power_action_none.py` | Runtime CLI/reporting application. |
 | `watchtower.service` | Preserved root unit path; synchronized with the systemd copy. |
 | `systemd/watchtower.service` | Canonical installation source for pull → run → inspect/report → teardown even after startup/reporting failure. |
 | `compose.example.yaml` | Dedicated one-shot Watchtower stack with info/JSON logging and optional native email. |
 | `configs/config-sendmail-none.example.ini` | All 48 options with sendmail selected, preview defaults, and private backup-server settings documented. |
 | `configs/config-smtp.example.ini` | All 48 options with SMTP selected, preview defaults, and private backup-server settings documented. |
-| `HomeAssistant/home-assistant-automation.yaml` | Original supplied reference retained byte-for-byte; not the new chain. |
+| `HomeAssistant/home-assistant-automation.yaml` | Sanitized reference automation; not the new chain. |
 | `HomeAssistant/watchtower-manual-update.yaml` | Alternative shared-topic manual flow with readiness, timeout and final non-preview success gate. |
 | `HomeAssistant/backup-server-daily-with-watchtower.yaml` | Requested chain extension: CleanUpIn → Watchtower → shutdown; rejects previews and mismatched/incomplete Watchtower reports. |
 | `README.md` | Current usage, install instructions, all CLI flags and all 48 config options. |
@@ -89,7 +89,7 @@ The entry-point guard handles the private worker switch in its own process and e
 | `ExecStartPre: docker compose … pull watchtower` | Pull once. Leading - lets the existing local image be tried if pull fails. |
 | `ExecStart: docker compose … up --pull never --abort-on-container-exit --exit-code-from watchtower watchtower` | Run/wait for the one-shot job without pulling twice. Shell captures its actual exit status into the marker and exits 0 so post-reporting runs. |
 | `ExecStartPost: python3 … --watchtower-compose … --watchtower-since-file … --watchtower-exit-code-file …` | Verify the captured invocation and notify through enabled channels; return the final unit gate. |
-| `ExecStopPost: docker compose … down` | Tear down the dedicated stack on normal stop. Startup/post-start failures can skip this hook. |
+| `ExecStopPost: docker compose … down` | Tear down the dedicated stack after normal stop and startup/post-start failure; cleanup errors remain visible in systemd. |
 | `TimeoutStartSec=0; TimeoutStopSec=120` | Allow long updates and bound normal stop to 120 seconds. |
 | `WantedBy=multi-user.target` | Defines the installation target if the user chooses to enable boot startup; instructions only start on demand. |
 | `sudo install -m 644 systemd/watchtower.service /etc/systemd/system/watchtower.service` | Install the edited unit with standard readable permissions. |
@@ -206,3 +206,7 @@ Every method below runs offline. Transport/power methods use mocks except the ex
 ## Privacy-maintenance files and test fixtures
 
 `PRIVACY_CLEANUP.md` records the historical sanitation, deployment mappings, and test results at the time. SMTP tests supply a fixture password before mocking transport. The example configs use a password environment variable.
+
+The dedicated `configs/config-backup-server-watchtower.example.ini` was never tracked, and `HomeAssistant/syncerate-all-servers.yaml` was deleted before privacy maintenance. Version 0.0.19 addresses the historical test failures by testing private configs built from both shipped examples and verifying the supported automation layout, including the intentional deletion. Neither missing file is recreated.
+
+The 0.0.17 verification and archive provenance remain in Git history, including `VERIFICATION.md` and `MANIFEST.json` at commit `9c69c0af911b676a89455bd3cc4ddb19280cae01`. The current manifest describes 0.0.19 relative to its 0.0.18 baseline.

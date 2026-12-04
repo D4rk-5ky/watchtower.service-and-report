@@ -71,16 +71,16 @@
     {
       "path": "README.md",
       "status": "changed",
-      "size": 19570,
-      "sha256": "4892ed7cadbe18668f1b29ffe6061b6bf0ffbbcd05453495276119dbfce88be2",
+      "size": 20313,
+      "sha256": "056809a81331f9918dd144458d39c65d2b8ae649d2ed8485d388225e2982b0c1",
       "previous_size": 20266,
       "previous_sha256": "0c4ff8c3f75b76ca34bfdacfd4480675a3f14f0944ccf9cdd1dcaf2b513cc831"
     },
     {
       "path": "VERIFICATION.md",
       "status": "changed",
-      "size": 1034,
-      "sha256": "0b96cf24e79b7e3f1f43e86c2a83ae6bfc18cdd5dc1b0bb99ce99e8c7aae8223",
+      "size": 2074,
+      "sha256": "c3ffaa2bb65fd64d731c536dc34ace05a1af7e73a72f3973b08e3b398ba25b14",
       "previous_size": 760,
       "previous_sha256": "98c23703e408d2d0d7e563fa81266025cd662a1130efd4dd2ca550b8c497db1a"
     },
@@ -95,16 +95,16 @@
     {
       "path": "VERSIONING.md",
       "status": "changed",
-      "size": 32021,
-      "sha256": "aa0e673620c0d6a3a5ce2bdc2fa7674153c6f4bfa06599c42cfb51a4f58dd409",
+      "size": 32598,
+      "sha256": "e78d05861ef17ab88a5e1358851b0f7eaef8ae36f1438e153a5bc07a53269cfa",
       "previous_size": 31273,
       "previous_sha256": "2ee1d0aaf03b6604b61c91b92c9016873e475600515f46f1486803b9f235c808"
     },
     {
       "path": "commented_code_map.md",
       "status": "changed",
-      "size": 23547,
-      "sha256": "449d5fbe38fc356644fd597266d2b1ab644d46c4eef0abe5a47bdb30a4caf517",
+      "size": 24260,
+      "sha256": "fe0a8472bbd900f4bb20105a0e41765833c1d290ba01546f0ae860b688f832dd",
       "previous_size": 23813,
       "previous_sha256": "4ba13c202987e089b217bad8c2e44efd0eaf90a02bfb05e330476aa2e841a5f4"
     },

@@ -33,6 +33,8 @@ Replace the existing automation instead of enabling both copies. Your **external
 
 Copy either shipped INI example to a private config for this chain. Set `server.hostname=backup-server` and `mqtt.topic=homeassistant/watchtower/backup-server/status`. Keep `power.action=none`, `mqtt.enabled=true`, `mqtt.message=auto`, and `mqtt.retain=false`. Set your broker and credentials, then select the private file in `ExecStartPost`. Test with `power.dry_run=true` before setting `power.dry_run=false` for production reports.
 
+Earlier documentation named `configs/config-backup-server-watchtower.example.ini`, but that dedicated file was never tracked. Use the private-copy procedure above. [PRIVACY_CLEANUP.md](PRIVACY_CLEANUP.md) preserves the historical privacy audit and deployment-mapping notes; the missing-file test problems recorded there were addressed in 0.0.19.
+
 The sanitized `HomeAssistant/home-assistant-automation.yaml` remains as a reference. The earlier `syncerate-all-servers.yaml` reference was deleted before this privacy maintenance. The generic `watchtower-manual-update.yaml` is an alternative shared-topic workflow; customize its host, entities, command topic, and shutdown script if using it. Its result topic is `homeassistant/watchtower/status`, matching the generic INI examples.
 
 ## Install and run
@@ -42,6 +44,8 @@ Copy the project to `/opt/mqtt-power-action`. Put the dedicated Compose example 
 Choose and edit one INI file. INI parsing is strict and UTF-8: every section and every option may appear only once. A duplicate such as two `publish_dry_run` entries is rejected instead of silently choosing one value; the error names the duplicate and line without echoing the configured value.
 
 In `systemd/watchtower.service`, set the actual `WorkingDirectory`, Compose path, Python path, and config path. Set `WorkingDirectory=` on its own line and pass the YAML filename or absolute path to `--watchtower-compose`. The shipped unit uses `--watchtower-compose docker-compose.yaml`, resolved against `WorkingDirectory`. Install from `systemd/watchtower.service`. The root `watchtower.service` is an identical compatibility copy.
+
+Do not include `WorkingDirectory=` in the `--watchtower-compose` argument. For the backup-server chain, select your reviewed private config in `ExecStartPost`.
 
 ```sh
 sudo install -m 644 systemd/watchtower.service /etc/systemd/system/watchtower.service
@@ -197,6 +201,8 @@ python3 -m py_compile mqtt_power_action_none.py tests/test_mqtt_reports.py tests
 ```
 
 Install PyYAML and Jinja2 in your test environment to run the YAML and template checks. Tests mock Docker, MQTT, mail, and power. Compile checks validate Python syntax. See `VERIFICATION.md` for the current release checks, `commented_code_map.md` for each function and command, and `MANIFEST.json` for file hashes and release inventory.
+
+Historical privacy-maintenance results remain in `PRIVACY_CLEANUP.md`. Earlier release verification and archive provenance remain in Git history; those historical records do not describe the current test results or release inventory.
 
 
 ## ⚠️ Disclaimer / Liability
