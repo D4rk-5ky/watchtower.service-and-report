@@ -448,7 +448,7 @@ class ReportTests(unittest.TestCase):
             args[3] = args[3].replace('config-sendmail-none.example.ini', filename)
             self.assertEqual(args[0], '/usr/bin/python3')
             self.assertEqual(args[2], '-c')
-            self.assertEqual(args[4:], ['--watchtower-compose', '/opt/watchtower/docker-compose.yaml', '--watchtower-service', 'watchtower', '--watchtower-since-file', '/run/mqtt-power-action/watchtower-started-at', '--watchtower-exit-code-file', '/run/mqtt-power-action/watchtower-exit-code'])
+            self.assertEqual(args[4:], ['--watchtower-compose', 'docker-compose.yaml', '--watchtower-service', 'watchtower', '--watchtower-since-file', '/run/mqtt-power-action/watchtower-started-at', '--watchtower-exit-code-file', '/run/mqtt-power-action/watchtower-exit-code'])
             script = ROOT / PurePosixPath(args[1]).relative_to(install_root)
             config = ROOT / PurePosixPath(args[3]).relative_to(install_root)
             self.assertEqual(script, ROOT / 'mqtt_power_action_none.py')
@@ -469,13 +469,14 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn('pull watchtower', start_text)
         post = shlex.split(unit['ExecStartPost'][0])
         self.assertEqual(post[0], '/usr/bin/python3')
-        self.assertEqual(post[-8:], ['--watchtower-compose', '/opt/watchtower/docker-compose.yaml',
+        self.assertEqual(post[-8:], ['--watchtower-compose', 'docker-compose.yaml',
                                     '--watchtower-service', 'watchtower',
                                     '--watchtower-since-file', '/run/mqtt-power-action/watchtower-started-at',
                                     '--watchtower-exit-code-file', '/run/mqtt-power-action/watchtower-exit-code'])
         self.assertEqual(unit['RuntimeDirectory'], ['mqtt-power-action'])
-        self.assertEqual(shlex.split(unit['ExecStop'][0]),
+        self.assertEqual(shlex.split(unit['ExecStopPost'][0]),
                          ['/usr/bin/docker', 'compose', '-f', 'docker-compose.yaml', 'down'])
+        self.assertNotIn('ExecStop', unit)
         self.assertEqual(unit['Type'], ['oneshot'])
         self.assertEqual(unit['RemainAfterExit'], ['no'])
         self.assertEqual(unit['TimeoutStartSec'], ['0'])

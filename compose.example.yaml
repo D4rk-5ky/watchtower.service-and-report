@@ -2,10 +2,11 @@
 # Copy it to your own Watchtower directory and replace all placeholders.
 # JSON is recommended for deterministic machine parsing, but the reporter also accepts
 # Watchtower's normal Auto/LogFmt console output. Keep info-level logging enabled so
-# the completed "Session done" summary is available to ExecStartPost.
+# the completed session summary ("Session done" or "Update session completed") is available to ExecStartPost.
 services:
   watchtower:
     container_name: watchtower
+    # Alternatively use nickfedor/watchtower:latest; both log dialects are supported.
     image: containrrr/watchtower:latest
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

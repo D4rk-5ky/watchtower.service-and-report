@@ -16,6 +16,26 @@ filesystems cannot also maintain a separate `versioning.md`).
   Exclude bytecode, caches, build output, and temporary files. Verify the archive
   against the supplied file inventory, accounting for authorized moves/removals.
 
+## Branch integration — 2026-12-04 (no new release)
+
+- Merge `main` into `watchtower.service-and-report-Next` with both branch histories retained. Keep the 0.0.19 runtime, services, tests, examples and release baseline.
+- Preserve historical privacy and missing-file context alongside current setup instructions. Correct the code-map version and cleanup description, and distinguish historical verification/archive provenance from current release metadata.
+- Record merge validation and refresh current manifest hashes after the documentation edits. Version remains 0.0.19.
+
+## 0.0.19 — 2026-12-02
+
+- Reject duplicate Watchtower JSON log keys before they can overwrite a failed counter. Bound JSON and LogFmt session counters to nonnegative signed 64-bit integers so oversized values produce a failure report.
+- Test that malformed summaries return a failure exit code and publish one consistent failure report. Match the service test to the shipped relative Compose path.
+- Check the shipped automation layout after the Syncerate example removal. Exercise both shipped INI templates with the documented private backup-server settings and verify the resulting MQTT report reaches the expected Home Assistant branch.
+- Update the examples, README, code map, verification and manifest. Preserve every 0.0.18 project path.
+
+## 0.0.18 — 2026-12-02
+
+- Support containrrr and nickfedor completion messages and strict uppercase/lowercase counters in JSON and LogFmt.
+- Include redacted Docker subprocess diagnostics and align Watchtower MQTT event with status, including inspection failures.
+- Use ExecStopPost for cleanup even after failed startup/reporting; use a relative Compose path in both unit copies to avoid mismatches.
+- Preserve current-run marker filtering and strict fail-closed verification. Add regression tests and update current documentation.
+
 ## Privacy maintenance — no new release
 
 - Retain historical versions and all commit/merge relationships while removing audited private identifiers and normalizing the owner's Git attribution to the verified public noreply identity.

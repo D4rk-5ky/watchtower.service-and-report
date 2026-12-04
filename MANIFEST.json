@@ -1,51 +1,52 @@
 {
-  "version": "0.0.17",
-  "archive_root": "watchtower.service-and-report-0.0.17",
+  "version": "0.0.19",
+  "archive_root": "watchtower.service-and-report-0.0.19",
   "hash_algorithm": "SHA-256",
-  "previous_release": "0.0.16",
-  "input_archive": "watchtower.service-and-report-0.0.16.zip",
-  "input_archive_sha256": "c947087de909a4046b3260ecd061fa530bcdef395a8ee3bf16e47c00f69ee3cd",
+  "previous_release": "0.0.18",
+  "baseline_commit": "06524b5893e9a33c80a32a4b7b4604ddc39d0561",
+  "input_archive": null,
+  "input_archive_sha256": null,
   "previous_file_count": 21,
   "file_count": 21,
   "added_paths": [],
   "removed_paths": [],
-  "self_hash_note": "MANIFEST.json current size/hash are null to avoid recursive self-hashing; the final ZIP SHA-256 covers the manifest.",
+  "self_hash_note": "MANIFEST.json current size and hash are null to avoid recursive self-hashing.",
   "files": [
     {
       "path": ".gitignore",
-      "status": "privacy-maintenance",
+      "status": "unchanged",
       "size": 255,
       "sha256": "213f0bdc9a60819da5a0b51c5e7ea22bccc898e11453921808cec71cb89908b6",
-      "previous_size": 72,
-      "previous_sha256": "c5e9dcd0d6904f16c5ff1061397e3ffe9a0e2f652e2fc48fc7acd3d5b9cb284c"
+      "previous_size": 255,
+      "previous_sha256": "213f0bdc9a60819da5a0b51c5e7ea22bccc898e11453921808cec71cb89908b6"
     },
     {
       "path": "HomeAssistant/WatchTower.service-and-report - Test",
-      "previous_sha256": null,
-      "previous_size": null,
-      "status": "privacy-maintenance",
+      "status": "unchanged",
       "size": 10504,
-      "sha256": "9f15f1f35c0e78c74b7f5e846b6247f49dcb39d4e57104d68207a942c1a4e61c"
+      "sha256": "9f15f1f35c0e78c74b7f5e846b6247f49dcb39d4e57104d68207a942c1a4e61c",
+      "previous_size": 10504,
+      "previous_sha256": "9f15f1f35c0e78c74b7f5e846b6247f49dcb39d4e57104d68207a942c1a4e61c"
     },
     {
       "path": "HomeAssistant/backup-server-daily-with-watchtower.yaml",
-      "status": "privacy-maintenance",
+      "status": "unchanged",
       "size": 9707,
       "sha256": "53c3bb01dc6b19fc381741b8110765e0a8f03229fd211326bc08ae8f3da0d7f7",
-      "previous_size": 9615,
-      "previous_sha256": "14fca3756f95259f01d40530648cc6e08d7c9fe49238e28f06c585415ab24dc9"
+      "previous_size": 9707,
+      "previous_sha256": "53c3bb01dc6b19fc381741b8110765e0a8f03229fd211326bc08ae8f3da0d7f7"
     },
     {
       "path": "HomeAssistant/home-assistant-automation.yaml",
-      "status": "privacy-maintenance",
+      "status": "unchanged",
       "size": 9736,
       "sha256": "e61d40a94d6527e46d6a8ef16e939e1ab27a04c272044b39c6ab2e8575537253",
-      "previous_size": 9639,
-      "previous_sha256": "8e72dcbf868b51284f5a2c5b8ba0dee852992be5b2be6c1164c68019e335d407"
+      "previous_size": 9736,
+      "previous_sha256": "e61d40a94d6527e46d6a8ef16e939e1ab27a04c272044b39c6ab2e8575537253"
     },
     {
       "path": "HomeAssistant/watchtower-manual-update.yaml",
-      "status": "privacy-maintenance",
+      "status": "unchanged",
       "size": 5823,
       "sha256": "7532abb90d91f7a75bf225ce8cbb627d38a906df6a91cb7e32331c370d584c1e",
       "previous_size": 5823,
@@ -53,136 +54,131 @@
     },
     {
       "path": "MANIFEST.json",
-      "status": "privacy-maintenance",
+      "status": "changed",
       "size": null,
       "sha256": null,
-      "previous_size": 6582,
-      "previous_sha256": "fc3a9ef18602cde7642deaaa54754d61e80220dcdc95203da426c0fd7bb9510d"
+      "previous_size": 7207,
+      "previous_sha256": "f8d43c78136c6530da2b9e4aa709846154887e484a0db3c7aca35078b8b77930"
     },
     {
       "path": "PRIVACY_CLEANUP.md",
-      "previous_sha256": null,
-      "previous_size": null,
-      "status": "privacy-maintenance",
+      "status": "unchanged",
       "size": 2975,
-      "sha256": "fcb7a76e59df8c553d8b75414f85c0734156b8cfa710ebe73098627caffa75e3"
+      "sha256": "fcb7a76e59df8c553d8b75414f85c0734156b8cfa710ebe73098627caffa75e3",
+      "previous_size": 2975,
+      "previous_sha256": "fcb7a76e59df8c553d8b75414f85c0734156b8cfa710ebe73098627caffa75e3"
     },
     {
       "path": "README.md",
-      "status": "privacy-maintenance",
-      "size": 19950,
-      "sha256": "5141b3d2a2ee6a5a71c7b95e235c029de3f9bb962ff921ed3dd0fbec8e6ac9ec",
-      "previous_size": 17389,
-      "previous_sha256": "64e0906ee16a4622a8a8c43f4565b641ee7bf30b8b3c752ca3de6aa18191c286"
+      "status": "changed",
+      "size": 20313,
+      "sha256": "056809a81331f9918dd144458d39c65d2b8ae649d2ed8485d388225e2982b0c1",
+      "previous_size": 20266,
+      "previous_sha256": "0c4ff8c3f75b76ca34bfdacfd4480675a3f14f0944ccf9cdd1dcaf2b513cc831"
     },
     {
       "path": "VERIFICATION.md",
-      "status": "privacy-maintenance",
-      "size": 4741,
-      "sha256": "62d7f934f06dee3c1ee07e4ed20cdcc50d9b3a07bea4caecbe18ab415b364fcf",
-      "previous_size": 6265,
-      "previous_sha256": "b5e4f46d9f2e3284df6c7adf27786a89690299cd7916411afc93eae88d2c0b27"
+      "status": "changed",
+      "size": 2074,
+      "sha256": "c3ffaa2bb65fd64d731c536dc34ace05a1af7e73a72f3973b08e3b398ba25b14",
+      "previous_size": 760,
+      "previous_sha256": "98c23703e408d2d0d7e563fa81266025cd662a1130efd4dd2ca550b8c497db1a"
     },
     {
       "path": "VERSION",
-      "status": "privacy-maintenance",
+      "status": "changed",
       "size": 7,
-      "sha256": "0eb0e2288ddd95a3cc9c15695bf4ad1007b06278b34bd7cf465933c70db6b9b0",
+      "sha256": "2b65a7e0146dad770492e3d960618cfe1fceae06a2e9f95cdbbdbbefb9b93184",
       "previous_size": 7,
-      "previous_sha256": "32b2a9a75cf864ae305d51be5c32d687fba891d494997ffea3b0538feba06abe"
+      "previous_sha256": "f69e0134b5042d2e8fe20405fe07a85c373895d8edf534e69c996119bc16b0ed"
     },
     {
       "path": "VERSIONING.md",
-      "status": "privacy-maintenance",
-      "size": 30737,
-      "sha256": "6fefececaaa62a9d970bf5a320d9ba9cc16589838817563d08370ed9dac77f09",
-      "previous_size": 28135,
-      "previous_sha256": "191c634dc6685ee13a918af5dc5ac7fdd000c367de9f0f90631c03be67afb80d"
+      "status": "changed",
+      "size": 32598,
+      "sha256": "e78d05861ef17ab88a5e1358851b0f7eaef8ae36f1438e153a5bc07a53269cfa",
+      "previous_size": 31273,
+      "previous_sha256": "2ee1d0aaf03b6604b61c91b92c9016873e475600515f46f1486803b9f235c808"
     },
     {
       "path": "commented_code_map.md",
-      "status": "privacy-maintenance",
-      "size": 23415,
-      "sha256": "6396425710ee6a11daed4ef92937f12310cc7a29284981e1e78ceff56982fe62",
-      "previous_size": 22177,
-      "previous_sha256": "ae0a6755c255efa6bd10e3b5259b847b6a89524705af6e028f4b0f3913cdcefa"
+      "status": "changed",
+      "size": 24260,
+      "sha256": "fe0a8472bbd900f4bb20105a0e41765833c1d290ba01546f0ae860b688f832dd",
+      "previous_size": 23813,
+      "previous_sha256": "4ba13c202987e089b217bad8c2e44efd0eaf90a02bfb05e330476aa2e841a5f4"
     },
     {
       "path": "compose.example.yaml",
-      "status": "privacy-maintenance",
-      "size": 1464,
-      "sha256": "b8b84c1ba028bec8b6505bf0f0984361457817a71b0d545cc59ee55dca936681",
-      "previous_size": 1464,
-      "previous_sha256": "b8b84c1ba028bec8b6505bf0f0984361457817a71b0d545cc59ee55dca936681"
+      "status": "unchanged",
+      "size": 1590,
+      "sha256": "baf5554791ec79bd432d115076455843bcbb1b25d0e9f060d82c861551bfa198",
+      "previous_size": 1590,
+      "previous_sha256": "baf5554791ec79bd432d115076455843bcbb1b25d0e9f060d82c861551bfa198"
     },
     {
       "path": "configs/config-sendmail-none.example.ini",
-      "status": "privacy-maintenance",
-      "size": 8562,
-      "sha256": "7965af8ae647394f59bf942b0477ce8034b0667994447357bd2117b5b6804ca0",
-      "previous_size": 8452,
-      "previous_sha256": "7dc2bc5899d6e9fd92b33b0001ad7491221c1c4d0756bd610f24a6701c813078"
+      "status": "changed",
+      "size": 8736,
+      "sha256": "60b175bb8d08a10e57f8c37e79947108e18e968473a5cfad66509857c0211068",
+      "previous_size": 8562,
+      "previous_sha256": "7965af8ae647394f59bf942b0477ce8034b0667994447357bd2117b5b6804ca0"
     },
     {
       "path": "configs/config-smtp.example.ini",
-      "status": "privacy-maintenance",
-      "size": 7392,
-      "sha256": "255435d9bf861294739116b4d3ba0fef7e366c5bc2af2db36edecd2b41547dcd",
-      "previous_size": 7281,
-      "previous_sha256": "546753ba26b2f6716af614f168eb734e0b2c042d61ef4c0ee38b1dd788b823b4"
+      "status": "changed",
+      "size": 7566,
+      "sha256": "62d95d8464a8ac964dbf84ab02140594c2ad7973d6286dbd0151e2761e6726cf",
+      "previous_size": 7392,
+      "previous_sha256": "255435d9bf861294739116b4d3ba0fef7e366c5bc2af2db36edecd2b41547dcd"
     },
     {
       "path": "mqtt_power_action_none.py",
-      "status": "privacy-maintenance",
-      "size": 43851,
-      "sha256": "1fd135eafd82b50fbe729fc8adc3a798847ba7ef91a0ca71b738946c684a023b",
-      "previous_size": 41924,
-      "previous_sha256": "d2960b84491e69881fd49d03c6247bbdb81e5829fa3449861796d067313e8463"
+      "status": "changed",
+      "size": 46198,
+      "sha256": "f7a88b36e97298a346dfa471f54789aae8877b7e8ca9591bac762e3675cd0745",
+      "previous_size": 45604,
+      "previous_sha256": "9bb22473c265375a6d398826df65ba70ea9e6731f8592ae6aa828d2d70b262c7"
     },
     {
       "path": "systemd/watchtower.service",
-      "status": "privacy-maintenance",
-      "size": 2213,
-      "sha256": "87cda897fac1746ff7b817cdccca98606b5cb02d6429f680be10097c77ce5e47",
-      "previous_size": 2117,
-      "previous_sha256": "f8142428f3724052eb0fd7178e5db178b6ddaebb626ed3e952c1a89f6cb52be8"
+      "status": "unchanged",
+      "size": 2180,
+      "sha256": "af9923eb436520a696b8409587e0fde5dc7cdff2269af6b81d4700218720dded",
+      "previous_size": 2180,
+      "previous_sha256": "af9923eb436520a696b8409587e0fde5dc7cdff2269af6b81d4700218720dded"
     },
     {
       "path": "tests/test_mqtt_reports.py",
-      "status": "privacy-maintenance",
-      "size": 34167,
-      "sha256": "8211ec0c7dab44638fa91a9b9b986b9d6954fed336b7686c44b34388156d6a3b",
-      "previous_size": 32344,
-      "previous_sha256": "edef1633e51199426ac9ac45c5e97a9a20cbf4923aeb37a7f3cb1f99a529681a"
+      "status": "changed",
+      "size": 34182,
+      "sha256": "6ef2e1573f0f6de13220ceadfca73121df29997d107a8e9d667cf6b875e970c2",
+      "previous_size": 34198,
+      "previous_sha256": "f783108424c52b9277204f060986389efed29da6dcd6aa9dc7efe6a06e17c7d8"
     },
     {
       "path": "tests/test_syncerate_compatibility.py",
-      "status": "privacy-maintenance",
-      "size": 17729,
-      "sha256": "c6bff2e2c2bca3a5319a753c9faa68f7dfe6f8fc53f26823086c00c8c637d1e5",
-      "previous_size": 17701,
-      "previous_sha256": "fe577228b232b922c8a0af5d5b5834eab6b30dcec76ebdae14b272e759a0e56d"
+      "status": "changed",
+      "size": 19092,
+      "sha256": "a1536ae5af5d6695a7545395f76e87f8f98712dc866938113238e70f4cb298ce",
+      "previous_size": 17729,
+      "previous_sha256": "c6bff2e2c2bca3a5319a753c9faa68f7dfe6f8fc53f26823086c00c8c637d1e5"
     },
     {
       "path": "tests/test_watchtower_flow.py",
-      "status": "privacy-maintenance",
-      "size": 18553,
-      "sha256": "a4afff24e95caeae87eaa217c350ee0da9eec785b285127af64d9eccd03fb3f8",
-      "previous_size": 18188,
-      "previous_sha256": "5af12e39eef14efba73505cb7089aca7de0dca195a94b73fe24e601e6800f365"
+      "status": "changed",
+      "size": 23538,
+      "sha256": "65675bd5b7907b4544e103a02e71e43559967594a714ab3a610e6a31e4cb85cc",
+      "previous_size": 21291,
+      "previous_sha256": "da532317b4edaa291be65aaa380a53c88b361c70ca7bdd7ff670385bdbb1f59b"
     },
     {
       "path": "watchtower.service",
-      "status": "privacy-maintenance",
-      "size": 2213,
-      "sha256": "87cda897fac1746ff7b817cdccca98606b5cb02d6429f680be10097c77ce5e47",
-      "previous_size": 2117,
-      "previous_sha256": "f8142428f3724052eb0fd7178e5db178b6ddaebb626ed3e952c1a89f6cb52be8"
+      "status": "unchanged",
+      "size": 2180,
+      "sha256": "af9923eb436520a696b8409587e0fde5dc7cdff2269af6b81d4700218720dded",
+      "previous_size": 2180,
+      "previous_sha256": "af9923eb436520a696b8409587e0fde5dc7cdff2269af6b81d4700218720dded"
     }
-  ],
-  "privacy_maintenance": {
-    "new_release": false,
-    "actual_tracked_files_inventoried": true,
-    "previous_release_metadata": "Historical archive provenance retained; see PRIVACY_CLEANUP.md for current verification."
-  }
+  ]
 }

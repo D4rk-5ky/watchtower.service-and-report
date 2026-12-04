@@ -36,6 +36,7 @@ class WatchtowerReportTests(unittest.TestCase):
     def test_session_gate_and_exit_codes(self):
         for changes, expected in [({}, 'success'), ({'Updated': 0}, 'success'),
                                   ({'Scanned': 0, 'Updated': 0}, 'success'),
+                                  ({'Scanned': 2**63 - 1}, 'success'),
                                   ({'Failed': 1}, 'failure'), ({'Updated': 6}, 'failure'),
                                   ({'Failed': False}, 'failure'), ({'Scanned': '5'}, 'failure'),
                                   ({'Scanned': -1}, 'failure'), ({'Updated': None}, 'failure')]:
@@ -81,6 +82,70 @@ class WatchtowerReportTests(unittest.TestCase):
         self.assertEqual(report['status'], 'failure')
         self.assertEqual(report['failed'], 1)
         self.assertIn('1 failed container update', report['error'])
+
+    def test_nickfedor_session_and_strict_counters(self):
+        output = (
+            'time=2000-01-01T08:52:44+01:00 level=info msg="Watchtower 1.24.3 using Docker API v1.57"\n'
+            'time=2000-01-01T08:52:44+01:00 level=info msg="Using no notifications"\n'
+            'time=2000-01-01T08:52:44+01:00 level=info msg="Running a one time update"\n'
+            'time=2000-01-01T08:53:15+01:00 level=info msg="Update session completed" failed=0 notify=no scanned=2 skipped=0 updated=0'
+        )
+        result = self.app.inspect_watchtower_output(output, 0, self.cfg)
+        self.assertEqual((result['status'], result['event'], result['success'], result['exit_code']), ('success', 'success', True, 0))
+        self.assertEqual((result['scanned'], result['updated'], result['failed']), (2, 0, 0))
+        for bad in (output.replace('failed=0', 'failed=1'), output.replace('scanned=2', 'scanned=-1'),
+                    output + '\n' + output, output.replace('updated=0', 'updated=3')):
+            result = self.app.inspect_watchtower_output(bad, 0, self.cfg)
+            self.assertEqual((result['status'], result['event'], result['success'], result['exit_code']), ('failure', 'failure', False, 1))
+        record = dict(msg='Update session completed', level='info', scanned=2, updated=0, failed=0)
+        self.assertTrue(self.report([record])['success'])
+        for bad in (record | {'failed': False}, record | {'scanned': '2'}, record | {'Failed': 0}):
+            self.assertFalse(self.report([bad])['success'])
+
+    def test_ambiguous_or_oversized_counters_publish_failure(self):
+        """A malformed summary must return failure and publish one matching report."""
+        cases = {
+            'duplicate JSON key': '{"msg":"Session done","level":"info","Scanned":2,'
+                                  '"Updated":0,"Failed":1,"Failed":0}',
+            'oversized JSON counter': '{"msg":"Session done","level":"info",'
+                                      '"Scanned":' + '9' * 5000 + ',"Updated":0,"Failed":0}',
+            'oversized LogFmt counter': 'msg="Update session completed" level=info '
+                                        'scanned=' + '9' * 5000 + ' updated=0 failed=0',
+            'out-of-range JSON counter': json.dumps(self.session | {'Scanned': 2**63}),
+            'out-of-range LogFmt counter': f'msg="Session done" level=info '
+                                          f'Scanned={2**63} Updated=0 Failed=0',
+        }
+        for case, output in cases.items():
+            with self.subTest(case=case):
+                logs = types.SimpleNamespace(returncode=0, stdout=output, stderr='')
+                with patch.object(self.app, '_read_runtime_text',
+                                  side_effect=[('2000-01-01T08:52:27+01:00', None), ('0', None)]), \
+                     patch.object(self.app.subprocess, 'run', return_value=logs), \
+                     patch.object(self.app, 'publish_mqtt', return_value=(True, 'sent')) as publish, \
+                     patch.object(self.app, 'send_mail', return_value=True), \
+                     contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(self.app.report_watchtower(
+                        self.cfg, '/compose', 'watchtower', '/run/start', '/run/exit'), 1)
+                publish.assert_called_once_with(self.cfg)
+                result = self.cfg.watchtower_report
+                self.assertEqual((result['status'], result['event'], result['success'], result['exit_code']),
+                                 ('failure', 'failure', False, 1))
+
+    def test_docker_stderr_redacted_and_failure_event(self):
+        self.cfg.set('mqtt', 'password', 'private-secret')
+        logs = types.SimpleNamespace(returncode=1, stdout=json.dumps(self.session),
+                                     stderr='compose file missing password=private-secret')
+        with patch.object(self.app, '_read_runtime_text', side_effect=[('2000-01-01T08:52:27+01:00', None), ('0', None)]), \
+             patch.object(self.app.subprocess, 'run', return_value=logs) as docker, \
+             patch.object(self.app, 'publish_mqtt', return_value=(True, 'sent')), \
+             patch.object(self.app, 'send_mail', return_value=True), \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.app.report_watchtower(self.cfg, '/compose', 'watchtower', '/run/start', '/run/exit'), 1)
+        result = self.cfg.watchtower_report
+        self.assertEqual((result['status'], result['event'], result['success'], result['exit_code']), ('failure', 'failure', False, 1))
+        self.assertIn('compose file missing', result['stderr'])
+        self.assertNotIn('private-secret', json.dumps(result))
+        self.assertIn('--since', docker.call_args.args[0])
 
     def test_parse_compose_exit_code_shapes(self):
         one = json.dumps({'Service': 'watchtower', 'ExitCode': 0, 'State': 'exited'})
@@ -225,12 +290,14 @@ class WatchtowerReportTests(unittest.TestCase):
         self.assertEqual(args.watchtower_compose, '/compose')
         self.assertEqual(args.watchtower_service, 'updater')
 
-    def test_release_layout_preserves_all_original_files(self):
-        """Preserve every supplied project file, including service and automation references."""
+    def test_release_layout_keeps_supported_files(self):
+        """Keep both unit copies and the shipped automations; honor the Syncerate removal."""
         self.assertTrue((ROOT / 'systemd/watchtower.service').is_file())
         self.assertEqual((ROOT / 'watchtower.service').read_bytes(), (ROOT / 'systemd/watchtower.service').read_bytes())
-        self.assertTrue((ROOT / 'HomeAssistant/syncerate-all-servers.yaml').exists())
-        self.assertTrue((ROOT / 'HomeAssistant/home-assistant-automation.yaml').exists())
+        self.assertFalse((ROOT / 'HomeAssistant/syncerate-all-servers.yaml').exists())
+        for name in ('home-assistant-automation.yaml', 'watchtower-manual-update.yaml',
+                     'backup-server-daily-with-watchtower.yaml'):
+            self.assertTrue((ROOT / 'HomeAssistant' / name).is_file(), name)
 
 
 @unittest.skipIf(yaml is None, 'Install PyYAML and Jinja2 to run YAML flow checks')
